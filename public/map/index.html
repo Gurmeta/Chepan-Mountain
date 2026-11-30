@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Чепън планина — интерактивна карта</title>
+<meta name="description" content="Интерактивна карта на Чепън планина с маршрути и няколко топографски подложки.">
+<link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+<script src="vendor/leaflet/leaflet.js"></script>
+<style>
+  :root {
+    --surface-1: rgba(15, 22, 29, 0.88);
+    --surface-2: rgba(22, 31, 41, 0.94);
+    --page: #0e141b;
+    --ink-primary: #f3ede0;
+    --ink-secondary: #c5beb0;
+    --ink-muted: #9aa2ad;
+    --grid: rgba(243, 237, 224, 0.14);
+    --border: rgba(240, 195, 109, 0.28);
+    --accent: #f0c36d;
+    --accent-ink: #141c24;
+    --focus: #f0c36d;
+    --shadow: 0 14px 34px rgba(4, 8, 12, 0.45);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin:0; padding:0; height:100%; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+  body { background: var(--page); color: var(--ink-primary); }
+  #map { position:absolute; inset:0; background: #0e141b; }
+  button { font: inherit; color: inherit; }
+  :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+  .panel {
+    position:absolute; z-index:1000;
+    background: var(--surface-1);
+    backdrop-filter: blur(14px) saturate(130%);
+    -webkit-backdrop-filter: blur(14px) saturate(130%);
+    border:1px solid var(--border);
+    border-radius:10px;
+    box-shadow: var(--shadow);
+  }
+
+  /* Toolbar */
+  #bar {
+    position:absolute; z-index:1001; top:10px; left:58px; right:14px;
+    display:flex; flex-wrap:wrap; gap:8px; align-items:center; pointer-events:none;
+  }
+  #bar > * { pointer-events:auto; }
+  .seg {
+    display:inline-flex; padding:3px; gap:2px;
+    background: var(--surface-1);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border:1px solid var(--border);
+    border-radius:10px;
+    box-shadow: var(--shadow);
+  }
+  .seg button, .chip {
+    display:inline-flex; align-items:center; gap:6px;
+    border:0; background:transparent; cursor:pointer;
+    font-size:12px; font-weight:600; line-height:1; padding:8px 11px; border-radius:7px;
+    transition: background-color .15s, color .15s;
+    color: var(--ink-secondary);
+    white-space: nowrap;
+  }
+  .seg button:hover, .chip:hover { background: rgba(240, 195, 109, 0.12); color: var(--ink-primary); }
+  .seg button[aria-pressed="true"], .chip[aria-pressed="true"] {
+    background: var(--accent); color: var(--accent-ink);
+  }
+  .chip {
+    background: var(--surface-1);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border:1px solid var(--border);
+    box-shadow: var(--shadow);
+    padding:9px 12px; border-radius:10px;
+  }
+  .chip[aria-pressed="true"] { border-color: var(--accent); }
+  #bar svg { width:15px; height:15px; flex:0 0 auto; }
+
+  /* Legend */
+  #legend {
+    top:62px; right:14px; width:304px; max-height:calc(100% - 76px);
+    overflow:auto; padding:14px 16px 16px;
+  }
+  #legend[hidden] { display:none; }
+  #legend h1 { font-size:16px; margin:0 0 2px; letter-spacing:.01em; color: var(--ink-primary); }
+  #legend .sub { font-size:11.5px; color: var(--ink-secondary); margin-bottom:10px; }
+  #legend h2 {
+    font-size:11px; letter-spacing:.04em;
+    color: var(--accent); margin:12px 0 7px; font-weight:700;
+  }
+  .lg { display:flex; align-items:center; gap:9px; margin:6px 0; font-size:12px; color: var(--ink-primary); }
+  .lg .sw { width:20px; height:12px; border-radius:3px; flex:0 0 auto; border:1px solid var(--border); }
+  .lg .sw.line { height:3px; border-radius:2px; border:none; }
+  .lg .sw.dash { height:0; border-top:2px dashed; background:none !important; border-radius:0; }
+  .lg .en { display:block; font-size:10.5px; color: var(--ink-secondary); }
+  #legend .credits {
+    font-size:10px; color: var(--ink-muted); margin-top:12px;
+    border-top:1px solid var(--grid); padding-top:9px; line-height:1.5;
+  }
+
+  /* Dark Leaflet controls & popups */
+  .leaflet-bar a {
+    background: var(--surface-2) !important;
+    color: var(--ink-primary) !important;
+    border-color: var(--border) !important;
+  }
+  .leaflet-bar a:hover {
+    background: rgba(240, 195, 109, 0.2) !important;
+    color: var(--accent) !important;
+  }
+  .leaflet-control-attribution {
+    background: rgba(11, 16, 22, 0.82) !important;
+    color: var(--ink-muted) !important;
+    backdrop-filter: blur(8px);
+  }
+  .leaflet-control-attribution a { color: var(--accent) !important; }
+  .leaflet-control-scale-line {
+    background: rgba(11, 16, 22, 0.78) !important;
+    border-color: var(--ink-secondary) !important;
+    color: var(--ink-primary) !important;
+  }
+  .dark-topo-tiles {
+    filter: invert(91%) hue-rotate(180deg) brightness(0.92) contrast(1.06) saturate(0.8);
+  }
+  .leaflet-popup-content { font-size:12.5px; line-height:1.5; color: var(--ink-primary); }
+  .leaflet-popup-content-wrapper {
+    background: var(--surface-2);
+    color: var(--ink-primary);
+    border: 1px solid var(--border);
+    border-radius:10px;
+    box-shadow: var(--shadow);
+  }
+  .leaflet-popup-tip { background: var(--surface-2); border: 1px solid var(--border); }
+  .leaflet-popup-close-button { color: var(--ink-secondary) !important; }
+  .peak-icon { color:#f0c36d; font-size:18px; line-height:20px; text-align:center; text-shadow:0 0 6px #000,0 0 3px #000; }
+  .poi-icon { font-size:14px; line-height:18px; text-align:center; text-shadow:0 0 6px #000,0 0 3px #000; font-weight:700; }
+  .poi-wetland { color:#5ec2cf; }
+  .poi-trailhead { color:#e57c58; }
+  .popup-title { font-weight:700; font-size:13.5px; margin-bottom:2px; color: var(--ink-primary); }
+  .popup-en { color: var(--accent); font-size:11px; }
+  .popup-desc { color: #e2dbcc; font-size:11.5px; margin-top:6px; line-height:1.45; }
+  .popup-meta { color: var(--ink-secondary); font-size:10.5px; margin-top:6px; }
+
+  #status {
+    left:50%; bottom:44px; transform:translateX(-50%); padding:8px 14px;
+    font-size:12px; color: var(--ink-secondary); max-width:min(92vw, 520px); text-align:center;
+  }
+  #status[hidden] { display:none; }
+  #status.error { color:#fca5a5; }
+
+  @media (max-width:760px) {
+    #bar { left:54px; gap:6px; }
+    .chip .lbl { display:none; }
+    .seg button, .chip { padding:8px 9px; font-size:11.5px; }
+    #legend {
+      top:auto; bottom:calc(var(--attribution, 32px) + 8px); left:14px; right:14px; width:auto; max-height:48%;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) { * { transition:none !important; } }
+</style>
+</head>
+<body>
+<div id="map"></div>
+
+<div id="bar" role="toolbar" aria-label="Контроли на картата">
+  <div class="seg" role="group" aria-label="Подложка">
+    <button type="button" data-base="dark" aria-pressed="true">Тъмна</button>
+    <button type="button" data-base="topo" aria-pressed="false">Топо</button>
+    <button type="button" data-base="map" aria-pressed="false">Карта</button>
+    <button type="button" data-base="sat" aria-pressed="false">Сателит</button>
+  </div>
+  <button type="button" class="chip" id="btn-legend" aria-pressed="true" aria-controls="legend" aria-label="Легенда">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>
+    <span class="lbl" id="lbl-legend">Легенда</span>
+  </button>
+</div>
+
+<div id="status" class="panel" role="status" aria-live="polite">Зареждане на данните…</div>
+
+<div class="panel" id="legend">
+  <h1 id="lg-title">Чепън планина</h1>
+  <div class="sub" id="lg-sub">Интерактивен топографски слой</div>
+
+  <h2 id="lg-heading">Легенда</h2>
+  <div class="lg"><span class="sw" style="background:none;border:none;text-align:center;color:#f0c36d;font-size:12px">▲</span>
+    <span id="lg-peak">Връх Петровски кръст (1205,6 м)</span></div>
+  <div class="lg"><span class="sw" style="background:none;border:none;text-align:center;color:#5ec2cf;font-size:12px">●</span>
+    <span id="lg-wetland">Драгоманско блато (Рамсар)</span></div>
+  <div class="lg"><span class="sw" style="background:none;border:none;text-align:center;color:#e57c58;font-size:12px">◆</span>
+    <span id="lg-trailhead">Начало на екопътека (гр. Драгоман)</span></div>
+  <div class="lg"><span class="sw dash" style="border-color:#f0c36d"></span>
+    <span id="lg-active">Активен маршрут по билото</span></div>
+
+  <div class="credits" id="lg-credits">
+    Данни: OpenStreetMap (ODbL) · Подложки: Esri Topo &amp; Imagery, OpenTopoMap
+  </div>
+</div>
+
+<script>
+var I18N = {
+  bg: {
+    dir: 'ltr',
+    title: 'Чепън планина',
+    sub: 'Интерактивен топографски слой',
+    legend: 'Легенда',
+    dark: 'Тъмна',
+    topo: 'Топо',
+    map: 'Карта',
+    sat: 'Сателит',
+    peak: 'Връх Петровски кръст (1205,6 м)',
+    wetland: 'Драгоманско блато (Рамсар)',
+    trailhead: 'Начало на екопътека (гр. Драгоман)',
+    activeTrail: 'Активен маршрут по билото',
+    credits: 'Данни: OpenStreetMap (ODbL) · Подложки: Esri Topo & Imagery, OpenTopoMap',
+    loading: 'Зареждане на данните…',
+    error: 'Данните на картата не се заредиха.',
+    eleUnit: 'м н.в.'
+  },
+  uk: {
+    dir: 'ltr',
+    title: 'Гора Чепин',
+    sub: 'Інтерактивний топографічний шар',
+    legend: 'Легенда',
+    dark: 'Темна',
+    topo: 'Топо',
+    map: 'Мапа',
+    sat: 'Супутник',
+    peak: 'Вершина Петровський крист (1205,6 м)',
+    wetland: 'Драгоманське болото (Рамсар)',
+    trailhead: 'Початок екостежки (м. Драгоман)',
+    activeTrail: 'Активний маршрут хребтом',
+    credits: 'Дані: OpenStreetMap (ODbL) · Шари: Esri Topo & Imagery, OpenTopoMap',
+    loading: 'Завантаження даних…',
+    error: 'Не вдалося завантажити дані мапи.',
+    eleUnit: 'м н.р.м.'
+  },
+  en: {
+    dir: 'ltr',
+    title: 'Chepan Mountain',
+    sub: 'Interactive Topographic Layer',
+    legend: 'Legend',
+    dark: 'Dark',
+    topo: 'Topo',
+    map: 'Map',
+    sat: 'Satellite',
+    peak: 'Petrovski Krast Peak (1,205.6 m)',
+    wetland: 'Dragoman Marsh (Ramsar)',
+    trailhead: 'Eco-Trail Start (Dragoman)',
+    activeTrail: 'Active ridge trail',
+    credits: 'Data: OpenStreetMap (ODbL) · Basemaps: Esri Topo & Imagery, OpenTopoMap',
+    loading: 'Loading map data…',
+    error: 'Failed to load map data.',
+    eleUnit: 'm a.s.l.'
+  },
+  he: {
+    dir: 'rtl',
+    title: 'הר צ׳פן',
+    sub: 'שכבה טופוגרפית אינטראקטיבית',
+    legend: 'מקרא',
+    dark: 'כהה',
+    topo: 'טופו',
+    map: 'מפה',
+    sat: 'לוויין',
+    peak: 'פסגת פטרובסקי קרסט (1,205.6 מ׳)',
+    wetland: 'ביצת דרגומן (רמסר)',
+    trailhead: 'תחילת שביל הטבע (דרגומן)',
+    activeTrail: 'המסלול הפעיל על הרכס',
+    credits: 'נתונים: OpenStreetMap (ODbL) · רקע: Esri Topo & Imagery, OpenTopoMap',
+    loading: 'טוען נתוני מפה…',
+    error: 'טעינת נתוני המפה נכשלה.',
+    eleUnit: 'מ׳ מעפ״ה'
+  }
+};
+
+var params = new URLSearchParams(window.location.search);
+var LANG = params.get('lang');
+if (!I18N[LANG]) LANG = 'bg';
+
+var GEOJSON = null;
+var FEATURE_LAYERS = [];
+var CENTER = [42.9474, 22.9598];
+var TRAIL_LAYERS = {};
+var ACTIVE_TRAIL_ID = params.get('trail') || 'dragoman-krast';
+
+var map = L.map('map', { zoomControl: true, attributionControl: true, maxZoom: 19, zoomSnap: 0.25, preferCanvas: true })
+  .setView(CENTER, 12.25);
+
+var OSM_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
+var ESRI = 'https://server.arcgisonline.com/ArcGIS/rest/services/';
+var BASEMAPS = {
+  dark: L.tileLayer(ESRI + 'World_Topo_Map/MapServer/tile/{z}/{y}/{x}',
+    { maxNativeZoom: 18, maxZoom: 19, className: 'dark-topo-tiles',
+      attribution: 'Tiles &copy; Esri' }),
+  topo: L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png',
+    { subdomains: 'abc', maxNativeZoom: 17, maxZoom: 19,
+      attribution: OSM_ATTR + ', SRTM | OpenTopoMap' }),
+  map: L.tileLayer(ESRI + 'World_Topo_Map/MapServer/tile/{z}/{y}/{x}',
+    { maxNativeZoom: 18, maxZoom: 19,
+      attribution: 'Tiles &copy; Esri' }),
+  sat: L.tileLayer(ESRI + 'World_Imagery/MapServer/tile/{z}/{y}/{x}',
+    { maxNativeZoom: 18, maxZoom: 19,
+      attribution: 'Tiles &copy; Esri &mdash; Maxar, Earthstar Geographics' })
+};
+
+var currentBase = null;
+function setBasemap(name) {
+  if (!BASEMAPS[name] || currentBase === name) return;
+  if (currentBase) map.removeLayer(BASEMAPS[currentBase]);
+  BASEMAPS[name].addTo(map).bringToBack();
+  currentBase = name;
+  document.querySelectorAll('[data-base]').forEach(function(b) {
+    b.setAttribute('aria-pressed', String(b.dataset.base === name));
+  });
+  try { localStorage.setItem('chepan-base-v2', name); } catch (e) {}
+}
+var savedBase = 'dark';
+try { savedBase = localStorage.getItem('chepan-base-v2') || savedBase; } catch (e) {}
+setBasemap(BASEMAPS[savedBase] ? savedBase : 'dark');
+document.querySelectorAll('[data-base]').forEach(function(b) {
+  b.addEventListener('click', function() { setBasemap(b.dataset.base); });
+});
+
+var legend = document.getElementById('legend');
+var legendBtn = document.getElementById('btn-legend');
+function setLegend(open) {
+  legend.hidden = !open;
+  legendBtn.setAttribute('aria-pressed', String(open));
+}
+setLegend(!window.matchMedia('(max-width: 760px), (max-height: 700px)').matches);
+legendBtn.addEventListener('click', function() { setLegend(legend.hidden); });
+
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, function(c) {
+    return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+  });
+}
+
+function localizedProp(p, key) {
+  if (LANG !== 'bg' && p[key + '_' + LANG]) return p[key + '_' + LANG];
+  return p[key] || '';
+}
+
+function popupFor(f) {
+  var p = f.properties;
+  var t = I18N[LANG] || I18N.bg;
+  var title = esc(localizedProp(p, 'name'));
+  var rawDesc = localizedProp(p, 'desc');
+  var desc = rawDesc ? '<div class="popup-desc">' + esc(rawDesc) + '</div>' : '';
+  var meta = [];
+  if (p.ele) meta.push(esc(p.ele) + ' ' + t.eleUnit);
+  if (f.geometry.type === 'Point') {
+    meta.push(f.geometry.coordinates[1].toFixed(4) + '°, ' + f.geometry.coordinates[0].toFixed(4) + '°');
+  }
+  return '<div dir="' + t.dir + '"><div class="popup-title">' + title + '</div>' +
+         desc +
+         (meta.length ? '<div class="popup-meta">' + meta.join(' · ') + '</div>' : '') + '</div>';
+}
+
+function applyLang(nextLang) {
+  if (!I18N[nextLang]) return;
+  LANG = nextLang;
+  var t = I18N[LANG];
+  document.documentElement.lang = LANG;
+  document.getElementById('legend').setAttribute('dir', t.dir);
+  document.getElementById('lg-title').textContent = t.title;
+  document.getElementById('lg-sub').textContent = t.sub;
+  document.getElementById('lg-heading').textContent = t.legend;
+  document.getElementById('lbl-legend').textContent = t.legend;
+  document.getElementById('lg-peak').textContent = t.peak;
+  document.getElementById('lg-wetland').textContent = t.wetland;
+  document.getElementById('lg-trailhead').textContent = t.trailhead;
+  document.getElementById('lg-active').textContent = t.activeTrail;
+  document.getElementById('lg-credits').textContent = t.credits;
+
+  document.querySelector('[data-base="dark"]').textContent = t.dark;
+  document.querySelector('[data-base="topo"]').textContent = t.topo;
+  document.querySelector('[data-base="map"]').textContent = t.map;
+  document.querySelector('[data-base="sat"]').textContent = t.sat;
+
+  var st = document.getElementById('status');
+  if (!st.hidden && !st.classList.contains('error')) {
+    st.textContent = t.loading;
+  }
+
+  FEATURE_LAYERS.forEach(function(item) {
+    item.layer.setPopupContent(popupFor(item.feature));
+  });
+}
+
+var ICONS = {
+  peak: L.divIcon({ className: 'peak-icon', html: '&#9650;', iconSize: [20, 20], iconAnchor: [10, 10] }),
+  wetland: L.divIcon({ className: 'poi-icon poi-wetland', html: '&#9679;', iconSize: [18, 18], iconAnchor: [9, 9] }),
+  trailhead: L.divIcon({ className: 'poi-icon poi-trailhead', html: '&#9670;', iconSize: [18, 18], iconAnchor: [9, 9] })
+};
+
+function styleTrail(feature) {
+  var isActive = feature.properties && feature.properties.trailId === ACTIVE_TRAIL_ID;
+  return {
+    color: isActive ? '#f0c36d' : '#e57c58',
+    weight: isActive ? 4.5 : 2.5,
+    dashArray: isActive ? null : '7 6',
+    opacity: isActive ? 0.96 : 0.65
+  };
+}
+
+function focusTrail(trailId) {
+  if (!trailId) return;
+  ACTIVE_TRAIL_ID = trailId;
+  Object.keys(TRAIL_LAYERS).forEach(function(id) {
+    var lyr = TRAIL_LAYERS[id];
+    lyr.setStyle({
+      color: id === trailId ? '#f0c36d' : '#e57c58',
+      weight: id === trailId ? 4.5 : 2.5,
+      dashArray: id === trailId ? null : '7 6',
+      opacity: id === trailId ? 0.96 : 0.6
+    });
+  });
+  var target = TRAIL_LAYERS[trailId];
+  if (target) {
+    try {
+      map.fitBounds(target.getBounds().pad(0.28), { animate: true });
+      target.bringToFront();
+      if (!window.matchMedia('(max-width: 600px)').matches) target.openPopup();
+    } catch (e) {}
+  }
+}
+
+window.addEventListener('message', function(ev) {
+  // Accept commands only from the page that embeds the map, on the same origin.
+  if (ev.origin !== window.location.origin || ev.source !== window.parent) return;
+  if (!ev.data) return;
+  if (ev.data.type === 'focus-trail' && ev.data.trailId) {
+    focusTrail(ev.data.trailId);
+  } else if (ev.data.type === 'set-lang' && ev.data.lang) {
+    applyLang(ev.data.lang);
+  }
+});
+
+function buildLayers() {
+  FEATURE_LAYERS = [];
+  var layer = L.geoJSON(GEOJSON, {
+    style: function(f) {
+      if (f.geometry.type === 'LineString') return styleTrail(f);
+      return {};
+    },
+    pointToLayer: function(f, latlng) {
+      var icon = ICONS[f.properties.class] || ICONS.peak;
+      return L.marker(latlng, { icon: icon, title: localizedProp(f.properties, 'name'), alt: localizedProp(f.properties, 'name') });
+    },
+    onEachFeature: function(f, lyr) {
+      lyr.bindPopup(popupFor(f));
+      FEATURE_LAYERS.push({ feature: f, layer: lyr });
+      if (f.properties && f.properties.trailId) {
+        TRAIL_LAYERS[f.properties.trailId] = lyr;
+      }
+    }
+  }).addTo(map);
+  try {
+    if (TRAIL_LAYERS[ACTIVE_TRAIL_ID]) {
+      focusTrail(ACTIVE_TRAIL_ID);
+    } else {
+      var bounds = layer.getBounds();
+      if (bounds.isValid()) map.fitBounds(bounds.pad(0.18));
+    }
+  } catch (e) {}
+}
+
+L.control.scale({ position: 'bottomleft', imperial: false }).addTo(map);
+
+var attribution = document.querySelector('.leaflet-control-attribution');
+new ResizeObserver(function() {
+  document.documentElement.style.setProperty('--attribution', attribution.offsetHeight + 'px');
+}).observe(attribution);
+
+applyLang(LANG);
+
+var statusEl = document.getElementById('status');
+fetch('data.json')
+  .then(function(r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+  .then(function(data) {
+    GEOJSON = data;
+    buildLayers();
+    statusEl.hidden = true;
+  })
+  .catch(function() {
+    statusEl.classList.add('error');
+    statusEl.textContent = (I18N[LANG] || I18N.bg).error;
+  });
+</script>
+</body>
+</html>
