@@ -2,43 +2,19 @@
 
 Notable changes to this project. Versions follow [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [1.0.0] - 2026-12-01
 
-### Fixed
-
-- Mobile layout: elevation profile, filters, cards, map popup and the current section name.
-- Right-to-left pages no longer scroll sideways.
-- Keyboard focus in the photo viewer.
-- Map accepts messages only from the embedding page.
+First public release.
 
 ### Added
 
-- Labels on pictures that are not photographs.
-- English, Ukrainian and Hebrew texts.
-- Topographic atlas design in React with self-hosted condensed and monospace fonts.
-- Ridge profile navigation that shows scroll progress.
-- Hero with contour lines, herbarium with a month slider, history, map and visit sections.
+- Single-page site in Bulgarian, Ukrainian, English and Hebrew, with right-to-left support.
+- Ridge profile navigation that shows reading progress.
+- Three routes with elevation profiles and a GPX download for the route from Dragoman.
+- Flora and fauna cards with month and group filters and a photo viewer.
+- Interactive Leaflet map with four basemaps, loaded on demand.
+- Panorama compass, history timeline, geology and preparation notes.
+- Drone videos that load from YouTube only after a click.
+- Continuous integration and automatic deployment to GitHub Pages.
 
-### Changed
-
-- YouTube players load only after a click.
-- Routes without a recorded track offer no map view or GPX download.
-- Unsupported statements removed from the texts.
-- Map in the atlas colours, with the summit from OpenStreetMap, Leaflet served locally and the legend clear of the attribution on phones.
-- Texts rewritten from sourced facts.
-
-### Removed
-
-- First draft pages, their placeholder media and unused dependencies.
-
-## [0.1.0] - 2026-11-29
-
-### Added
-
-- First site draft with placeholder media.
-- Continuous integration, deployment workflow and release notes configuration.
-- Interactive map with selectable basemaps and the sourced mountain coordinates.
-
-### Changed
-
-- Deployment runs only from a public repository.
+[1.0.0]: https://github.com/Gurmeta/Chepan-Mountain/releases/tag/v1.0.0
