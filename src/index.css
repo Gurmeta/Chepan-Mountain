@@ -23,7 +23,7 @@
 
 :root {
   --dock: 122px;
-  --glass-bg: rgba(15, 22, 29, 0.34);
+  --glass-bg: rgba(15, 22, 29, 0.8);
   --glass-card: rgba(18, 26, 35, 0.56);
   --glass-inset: rgba(11, 16, 22, 0.52);
   --glass-border: rgba(240, 195, 109, 0.22);
@@ -142,8 +142,6 @@
     padding: 56px 42px;
     border-radius: 20px;
     background: var(--glass-bg);
-    backdrop-filter: blur(12px) saturate(130%);
-    -webkit-backdrop-filter: blur(12px) saturate(130%);
     border: 1px solid var(--glass-border);
     box-shadow: 0 28px 68px rgba(4, 8, 12, 0.42), var(--glass-highlight);
   }
@@ -251,9 +249,7 @@
     transform: translateY(-1px);
   }
   .btn-ghost {
-    background: rgba(16, 23, 31, 0.48);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
+    background: rgba(16, 23, 31, 0.78);
     color: var(--color-paper);
     border: 1px solid rgba(243, 237, 224, 0.26);
   }
@@ -446,8 +442,7 @@
     right: 10px;
     bottom: 10px;
     border-radius: 6px;
-    background: rgba(15, 22, 29, 0.78);
-    backdrop-filter: blur(8px);
+    background: rgba(15, 22, 29, 0.88);
     color: var(--color-paper);
     border: 1px solid rgba(243, 237, 224, 0.2);
     padding: 4px 9px;
@@ -516,9 +511,7 @@
     inset: 0 34px 18px 0;
     display: flex;
     flex-direction: column;
-    background: rgba(18, 26, 35, 0.82);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
+    background: rgba(18, 26, 35, 0.92);
     border: 1px solid rgba(240, 195, 109, 0.28);
     border-radius: 16px;
     overflow: hidden;
@@ -751,6 +744,7 @@
     animation: contour-breathe 9s ease-in-out infinite;
     will-change: transform, opacity;
   }
+  .geology-contours.is-paused path { animation-play-state: paused; }
   .geology-contours path.major {
     stroke: rgba(240, 195, 109, 0.42);
     stroke-width: 1.7;
@@ -1217,9 +1211,7 @@
     position: fixed;
     inset: auto 0 0;
     height: var(--dock);
-    background: rgba(13, 19, 25, 0.74);
-    backdrop-filter: blur(18px) saturate(135%);
-    -webkit-backdrop-filter: blur(18px) saturate(135%);
+    background: rgba(13, 19, 25, 0.9);
     border-top: 1px solid rgba(240, 195, 109, 0.22);
     color: var(--color-paper);
     z-index: 10;
@@ -1237,9 +1229,7 @@
     gap: 6px;
     padding: 5px;
     border-radius: 12px;
-    background: rgba(15, 22, 29, 0.62);
-    backdrop-filter: blur(14px) saturate(130%);
-    -webkit-backdrop-filter: blur(14px) saturate(130%);
+    background: rgba(15, 22, 29, 0.84);
     border: 1px solid var(--glass-border-soft);
     box-shadow: var(--glass-highlight);
   }
@@ -1289,8 +1279,6 @@
     padding: 24px 32px;
     border-radius: 18px;
     background: var(--glass-bg);
-    backdrop-filter: blur(12px) saturate(130%);
-    -webkit-backdrop-filter: blur(12px) saturate(130%);
     border: 1px solid var(--glass-border);
     box-shadow: 0 20px 52px rgba(4, 8, 12, 0.36), var(--glass-highlight);
     display: flex;
