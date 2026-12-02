@@ -616,7 +616,7 @@ export const heContent: SiteContent = {
     },
   ],
   ui: {
-    pageTitle: "הר צ'פן: אטלס טופוגרפי",
+    pageTitle: "הר צ'פן: הרכס מעל דרגומן",
     pageDescription: "הר צ'פן מעל דרגומן: מסלולי הרכס, פסגת פטרובסקי קרסט (1,205.6 מ'), צמחייה, בעלי חיים, מפה אינטראקטיבית ומצפן אופק 360°.",
     skipToContent: "דלג לתוכן",
     languageLabel: "שפה",

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { AnimalGroupKey } from "../content/types";
 import { useI18n } from "../i18n/I18nContext";
 import { CONTOURS } from "../lib/contours";
@@ -17,6 +17,17 @@ export default function FaunaSection({ onOpenPhoto }: FaunaSectionProps) {
   const { faunaUi, sectionsMeta } = ui;
 
   const [groupKey, setGroupKey] = useState<AnimalGroupKey>("all");
+
+  // Pause the decorative contour animation while it is off screen.
+  useEffect(() => {
+    const svg = document.querySelector<SVGSVGElement>("#fauna .geology-contours");
+    if (!svg || !("IntersectionObserver" in window)) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      svg.classList.toggle("is-paused", !entry.isIntersecting);
+    });
+    observer.observe(svg);
+    return () => observer.disconnect();
+  }, []);
 
   const visibleAnimals =
     groupKey === "all" ? animals : animals.filter((item) => item.groupKey === groupKey);

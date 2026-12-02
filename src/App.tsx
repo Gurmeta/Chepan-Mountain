@@ -71,8 +71,7 @@ export default function App() {
       </a>
       <BackgroundStage
         videoSrc={videoSrc}
-        scrimOpacity={0.48}
-        blurPx={3}
+        scrimOpacity={0.54}
         meshIntensity={0.75}
       />
       <RidgeNav />

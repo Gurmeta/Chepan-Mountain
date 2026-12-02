@@ -4,7 +4,6 @@ import { useI18n } from "../i18n/I18nContext";
 interface BackgroundStageProps {
   videoSrc: string;
   scrimOpacity: number;
-  blurPx: number;
   meshIntensity: number;
 }
 
@@ -52,7 +51,6 @@ function createNodes(anchorLabels: string[]): MeshNode[] {
 export default function BackgroundStage({
   videoSrc,
   scrimOpacity,
-  blurPx,
   meshIntensity,
 }: BackgroundStageProps) {
   const { content } = useI18n();
@@ -101,6 +99,7 @@ export default function BackgroundStage({
     const nodes = createNodes(anchorLabels);
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     let frameId = 0;
+    let lastFrame = 0;
     let width = 0;
     let height = 0;
 
@@ -115,6 +114,12 @@ export default function BackgroundStage({
 
     const draw = (time: number) => {
       if (!width || !height) return;
+      // The motion is slow, so 30 frames per second look the same and cost half.
+      if (!reducedMotion && time - lastFrame < 32) {
+        frameId = requestAnimationFrame(draw);
+        return;
+      }
+      lastFrame = time;
       ctx.clearRect(0, 0, width, height);
 
       if (meshIntensity <= 0.01) {
@@ -255,9 +260,6 @@ export default function BackgroundStage({
           playsInline
           preload="metadata"
           disablePictureInPicture
-          style={{
-            filter: `blur(${blurPx}px) saturate(0.92)`,
-          }}
           onCanPlay={() => setVideoReady(true)}
           onError={() => {
             setVideoReady(false);
