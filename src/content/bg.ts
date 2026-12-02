@@ -634,7 +634,7 @@ export const bgContent: SiteContent = {
     },
   ],
   ui: {
-    pageTitle: "Чепън планина: топографски атлас",
+    pageTitle: "Чепън планина: билото над Драгоман",
     pageDescription: "Чепън планина над Драгоман: билото, връх Петровски кръст (1205,6 м), растения, история и карта.",
     skipToContent: "Към съдържанието",
     languageLabel: "Език",

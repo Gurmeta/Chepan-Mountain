@@ -616,7 +616,7 @@ export const enContent: SiteContent = {
     },
   ],
   ui: {
-    pageTitle: "Chepan Mountain: Topographic Atlas",
+    pageTitle: "Chepan Mountain: the ridge above Dragoman",
     pageDescription: "Chepan Mountain above Dragoman: ridge trails, Petrovski Krast Peak (1,205.6 m), endemic flora, fauna, interactive map, and 360° horizon compass.",
     skipToContent: "Skip to content",
     languageLabel: "Language",
