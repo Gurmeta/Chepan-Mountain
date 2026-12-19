@@ -179,7 +179,10 @@
       linear-gradient(155deg, #0d131a 0%, #17222c 52%, #1d1c19 100%);
   }
   .contours { position: absolute; inset: 0; width: 100%; height: 100%; }
-  .contours path { fill: none; stroke: var(--color-line); stroke-width: 1; transition: stroke 0.25s, stroke-width 0.25s; }
+  /* Own layer and no stroke transition: a highlighted ring repaints the lines
+     once instead of on every frame on top of the video. */
+  .contours { will-change: transform; }
+  .contours path { fill: none; stroke: var(--color-line); stroke-width: 1; }
   .contours-dark path { stroke: rgba(243, 237, 224, 0.18); }
   .contours-dark path.major { stroke: rgba(240, 195, 109, 0.36); stroke-width: 1.4; }
   .contours-dark path.active { stroke: var(--color-terra); stroke-width: 2.5; }

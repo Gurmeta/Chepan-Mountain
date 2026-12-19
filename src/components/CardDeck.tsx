@@ -29,6 +29,7 @@ export default function CardDeck({ items, onOpenLightbox, ariaLabel }: CardDeckP
   const [activeIdx, setActiveIdx] = useState(0);
   const [direction, setDirection] = useState<"next" | "prev">("next");
   const dragStartX = useRef<number | null>(null);
+  const dragged = useRef(false);
 
   useEffect(() => {
     if (activeIdx >= items.length) {
@@ -53,8 +54,19 @@ export default function CardDeck({ items, onOpenLightbox, ariaLabel }: CardDeckP
   };
 
   const handlePointerDown = (e: PointerEvent<HTMLDivElement>) => {
-    if ((e.target as HTMLElement).closest("button, a")) return;
+    dragged.current = false;
+    if (e.button !== 0 || (e.target as HTMLElement).closest("button, a")) return;
     dragStartX.current = e.clientX;
+  };
+
+  // Capture only once it is a drag, so that the release is received outside the
+  // deck too, while a plain click still reaches the card under the cursor.
+  const handlePointerMove = (e: PointerEvent<HTMLDivElement>) => {
+    if (dragStartX.current === null || dragged.current) return;
+    if (Math.abs(e.clientX - dragStartX.current) > 8) {
+      dragged.current = true;
+      e.currentTarget.setPointerCapture(e.pointerId);
+    }
   };
 
   const handlePointerUp = (e: PointerEvent<HTMLDivElement>) => {
@@ -88,6 +100,12 @@ export default function CardDeck({ items, onOpenLightbox, ariaLabel }: CardDeckP
         <div
           className={`deck-stage is-${direction}`}
           onPointerDown={handlePointerDown}
+          onPointerMove={handlePointerMove}
+          onClickCapture={(e) => {
+            // The click that ends a drag must not bring the dragged card back.
+            if (dragged.current && e.detail > 0) e.stopPropagation();
+            dragged.current = false;
+          }}
           onPointerUp={handlePointerUp}
           onPointerCancel={() => {
             dragStartX.current = null;
